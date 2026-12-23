@@ -9,9 +9,9 @@
 	<key>provisioningProfiles</key>
 	<dict>
 		<key>net.5itu.sfamt.standalone</key>
-		<string></string>
+		<string>sfamt_standalone_devid</string>
 		<key>net.5itu.sfamt.system</key>
-		<string></string>
+		<string>sfamt_system_devid</string>
 	</dict>
 </dict>
 </plist>

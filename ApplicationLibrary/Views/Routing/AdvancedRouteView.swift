@@ -229,7 +229,7 @@ public struct AdvancedRouteView: View {
     ]
 }
 
-private struct PatternSection: View {
+struct PatternSection: View {
     let title: String
     @Binding var values: [String]
     var placeholder = "添加，多个用逗号或换行分隔"

@@ -5,6 +5,7 @@ public struct ProfileOverrideView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @State private var isLoading = true
     @State private var alert: AlertState?
+    @State private var disableIPv6 = false
     @State private var excludeDefaultRoute = false
     @State private var autoRouteUseSubRangesByDefault = false
     @State private var excludeAPNsRoute = false
@@ -20,6 +21,17 @@ public struct ProfileOverrideView: View {
                 }
             } else {
                 FormView {
+                    FormToggle(
+                        "强制禁用 IPv6",
+                        "开启后，不论订阅或配置文件如何改变，都会优先移除 TUN 的 IPv6 地址与路由、将 DNS 解析固定为仅 IPv4，并拦截 IPv6 流量。",
+                        $disableIPv6
+                    ) { newValue in
+                        let previous = await SharedPreferences.disableIPv6.get()
+                        guard previous != newValue else { return }
+                        await SharedPreferences.disableIPv6.set(newValue)
+                        await reloadService()
+                    }
+
                     FormToggle("Hide VPN Icon", "Append `0.0.0.0/31` and `::/127` to `route_exclude_address` if not exists.", $excludeDefaultRoute) { newValue in
                         await SharedPreferences.excludeDefaultRoute.set(newValue)
                         await reloadService()
@@ -68,6 +80,7 @@ public struct ProfileOverrideView: View {
 
     @MainActor
     private func loadSettings() async {
+        disableIPv6 = await SharedPreferences.disableIPv6.get()
         excludeDefaultRoute = await SharedPreferences.excludeDefaultRoute.get()
         autoRouteUseSubRangesByDefault = await SharedPreferences.autoRouteUseSubRangesByDefault.get()
         excludeAPNsRoute = await SharedPreferences.excludeAPNsRoute.get()

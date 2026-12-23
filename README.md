@@ -8,10 +8,13 @@
 - **智能分组**：支持自动/手动选择节点、按域名和按应用指定分组、分组测速、拖动排序、删除确认，以及策略导入/导出。
 - **高级路由**：支持按域名、应用和 IP 段强制接管或强制放行，并提供正在运行应用的图形化选择器。
 - **白名单模式**：只代理强制接管列表中的应用和域名，其余流量全部直连。
+- **专属纯净通道（Clean Channel）**：支持独立配置 `VLESS + Reality` / `Trojan` / `Shadowsocks` / `SOCKS5` 纯净落地节点，默认经当前订阅节点链式中转，支持一键切换直连应急，内置 Gemini 与 Antigravity 域名/应用预设及专属 DoH 防污染解析。
+- **节点解锁一键检测**：支持一键并发检测订阅内所有节点的出口地区及 Gemini / Antigravity 可用性，并支持在隧道开启状态下实时检测纯净通道可用性。
+- **强制禁用 IPv6 与旧版订阅自动迁移**：提供全局最高优先级的「强制禁用 IPv6」开关，并在导入或更新订阅时自动将旧版 sing-box（1.11～1.13）配置迁移至 1.15 格式。
 - **更可靠的按应用路由**：改进 macOS 进程归属查询，通过用户态 XPC 处理用户应用，并由 root helper 兜底 root 进程。
 - **固定隧道策略**：Packet Tunnel 参数按既定默认值固定，设置页开关只读，不提供重置操作。
-- **手动 DMG 更新**：检查本仓库 GitHub Releases 中的 DMG，下载后打开 DMG，由用户手动拖入 Applications，不再自动安装 PKG。
-- **macOS 界面优化**：采用原生 Liquid Glass 样式，修复侧边栏宽度和透明材质，并在配置变更后显示重连提示。
+- **手动 DMG 更新**：检查本仓库 GitHub Releases 中的 DMG（支持同版本按 `build` 号对比，并在未配置 GitHub Token 触发 API 限流时自动回退网页端检测），下载后打开 DMG 由用户手动拖入 Applications。
+- **macOS 界面优化**：采用原生 Liquid Glass 样式，修复侧边栏宽度、主窗口左右透明边距和透明材质，并在配置变更后显示重连提示。
 
 ## 下载
 
@@ -23,9 +26,17 @@
 
 [SFI](https://sing-box.sagernet.org/installation/clients/sfi/) | [SFM](https://sing-box.sagernet.org/installation/clients/sfm/)
 
-## 构建
+## 构建与发版
 
 构建和签名配置沿用上游工程。macOS 独立版使用 `SFM.System` scheme 和 `Release` 配置构建。
+
+使用本机 Developer ID 证书与 Apple 公证配置一键归档、打包公证 DMG 并发布 GitHub Release：
+
+```bash
+make publish_github_release
+# 或仅本机打包公证 DMG 不上传：
+SKIP_GITHUB_UPLOAD=1 bash scripts/release_macos.sh
+```
 
 ## License
 

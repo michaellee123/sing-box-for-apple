@@ -1,5 +1,6 @@
 import ApplicationLibrary
 import Libbox
+import Library
 import SwiftUI
 
 struct ProfileEditorWrapperView: View {
@@ -79,13 +80,15 @@ struct ProfileEditorWrapperView: View {
         if content.isEmpty {
             return
         }
+        let candidate = ProfileConfigPatcher.migrateLegacyConfig(content)
         var error: NSError?
-        let result = LibboxFormatConfig(content, &error)
+        let result = LibboxFormatConfig(candidate, &error)
         if let error {
             configurationError = error.localizedDescription
             return
         }
-        if let formatted = result?.value, formatted != content {
+        let formatted = result?.value ?? candidate
+        if formatted != content {
             text = formatted
         }
     }

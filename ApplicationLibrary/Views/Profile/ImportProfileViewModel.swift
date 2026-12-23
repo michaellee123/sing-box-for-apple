@@ -148,8 +148,9 @@
             let profileConfigDirectory = FilePath.sharedDirectory.appendingPathComponent("configs", isDirectory: true)
             let profileConfig = profileConfigDirectory.appendingPathComponent("config_\(nextProfileID).json")
             try await BlockingIO.run {
+                let migratedConfig = ProfileConfigPatcher.migrateLegacyConfig(profileConfigContent)
                 try FileManager.default.createDirectory(at: profileConfigDirectory, withIntermediateDirectories: true)
-                try profileConfigContent.write(to: profileConfig, atomically: true, encoding: .utf8)
+                try migratedConfig.write(to: profileConfig, atomically: true, encoding: .utf8)
             }
             var lastUpdated: Date?
             if content.lastUpdated > 0 {

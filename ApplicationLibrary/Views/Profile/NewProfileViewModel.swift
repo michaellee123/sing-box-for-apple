@@ -118,19 +118,20 @@ public final class NewProfileViewModel: BaseViewModel {
             let profileConfigDirectory = FilePath.sharedDirectory.appendingPathComponent("configs", isDirectory: true)
             let profileConfig = profileConfigDirectory.appendingPathComponent("config_\(nextProfileID).json")
             try await BlockingIO.run {
-                let configContent: String
+                let rawConfigContent: String
                 if fileImport {
                     guard let fileURL else {
                         throw NSError(domain: "NewProfileViewModel", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Missing file")])
                     }
-                    configContent = try fileURL.withRequiredSecurityScopedAccess(
+                    rawConfigContent = try fileURL.withRequiredSecurityScopedAccess(
                         or: NSError(domain: "NewProfileViewModel", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Missing access to selected file")])
                     ) {
                         try String(contentsOf: fileURL)
                     }
                 } else {
-                    configContent = "{}"
+                    rawConfigContent = "{}"
                 }
+                let configContent = fileImport ? ProfileConfigPatcher.migrateLegacyConfig(rawConfigContent) : rawConfigContent
                 var error: NSError?
                 LibboxCheckConfig(configContent, &error)
                 if let error {
@@ -155,13 +156,15 @@ public final class NewProfileViewModel: BaseViewModel {
             }
             savePath = remotePath
         } else if profileType == .remote {
-            let remoteContent = try await HTTPClient.getStringAsync(remotePath)
-            try await BlockingIO.run {
+            let rawRemoteContent = try await HTTPClient.getStringAsync(remotePath)
+            let remoteContent = try await BlockingIO.run {
+                let migrated = ProfileConfigPatcher.migrateLegacyConfig(rawRemoteContent)
                 var error: NSError?
-                LibboxCheckConfig(remoteContent, &error)
+                LibboxCheckConfig(migrated, &error)
                 if let error {
                     throw error
                 }
+                return migrated
             }
             let profileConfigDirectory = FilePath.sharedDirectory.appendingPathComponent("configs", isDirectory: true)
             let profileConfig = profileConfigDirectory.appendingPathComponent("config_\(nextProfileID).json")

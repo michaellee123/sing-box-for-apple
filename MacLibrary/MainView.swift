@@ -60,17 +60,25 @@ public struct MainView: View {
         }
     }
 
-    private func normalizeSidebarWidth(in window: NSWindow?) {
+    private func normalizeSplitViewLayout(in window: NSWindow?) {
         guard let contentView = window?.contentView else { return }
         for splitView in findSplitViews(in: contentView) {
-            guard let controller = splitView.delegate as? NSSplitViewController,
-                  let sidebarItem = controller.splitViewItems.first,
-                  sidebarItem.viewController.view.frame.width < 200 else { continue }
             // Restored NSSplitViewItem thickness limits can override navigationSplitViewColumnWidth.
             splitView.autosaveName = nil
-            sidebarItem.maximumThickness = 280
+            guard let controller = splitView.delegate as? NSSplitViewController,
+                  let sidebarItem = controller.splitViewItems.first
+            else { continue }
             sidebarItem.minimumThickness = 200
-            splitView.setPosition(200, ofDividerAt: 0)
+            sidebarItem.maximumThickness = 280
+            if controller.splitViewItems.count > 1 {
+                let detailItem = controller.splitViewItems[1]
+                detailItem.minimumThickness = 650
+                detailItem.maximumThickness = NSSplitViewItem.unspecifiedDimension
+            }
+            if sidebarItem.viewController.view.frame.width < 200 {
+                splitView.setPosition(200, ofDividerAt: 0)
+            }
+            splitView.adjustSubviews()
         }
     }
 
@@ -109,7 +117,7 @@ public struct MainView: View {
             .background(.regularMaterial)
             .environment(\.cardConfigurationVersion, cardConfigurationVersion)
             .environment(\.settingsNavigationPath, $settingsNavigationPath)
-            .navigationSplitViewColumnWidth(650)
+            .navigationSplitViewColumnWidth(min: 650, ideal: 650)
         }
         .hideSidebarToggle()
         .frame(
@@ -124,13 +132,13 @@ public struct MainView: View {
             }
         }
         .background(WindowAccessor { window in
-            window?.isOpaque = false
-            window?.backgroundColor = .clear
+            window?.isOpaque = true
+            window?.backgroundColor = .windowBackgroundColor
             Task { @MainActor in
-                normalizeSidebarWidth(in: window)
+                normalizeSplitViewLayout(in: window)
                 hideSidebarToggleItem(in: window)
                 try? await Task.sleep(nanoseconds: 300_000_000)
-                normalizeSidebarWidth(in: window)
+                normalizeSplitViewLayout(in: window)
                 hideSidebarToggleItem(in: window)
             }
             guard Variant.screenshotMode, !didConfigureScreenshotWindow, let window else { return }
@@ -236,6 +244,9 @@ public struct MainView: View {
             Task { @MainActor in
                 await reloadRemoteServers()
             }
+        }
+        .task {
+            _ = await CleanChannelStore.current()
         }
     }
 

@@ -145,8 +145,9 @@ public extension LibboxProfileContent {
             lastUpdatedAt = dateFromTimestamp(lastUpdated)
         }
         try await BlockingIO.run {
+            let migratedConfig = ProfileConfigPatcher.migrateLegacyConfig(config)
             try FileManager.default.createDirectory(at: profileConfigDirectory, withIntermediateDirectories: true)
-            try config.write(to: profileConfig, atomically: true, encoding: .utf8)
+            try migratedConfig.write(to: profileConfig, atomically: true, encoding: .utf8)
         }
         let uniqueProfileName = try await ProfileManager.uniqueName(name)
         let profile = Profile(

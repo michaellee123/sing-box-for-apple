@@ -15,6 +15,7 @@ public enum NavigationPage: Int, CaseIterable, Identifiable {
         case logs
         case tools
         case settings
+        case cleanChannel
         case advancedRouting
 }
 
@@ -31,6 +32,8 @@ public extension NavigationPage {
             self = .settings
         case "routing", "advanced", "advancedrouting":
             self = .advancedRouting
+        case "cleanchannel", "channel":
+            self = .cleanChannel
         #if !os(tvOS)
             case "groups":
                 self = .groups
@@ -44,12 +47,12 @@ public extension NavigationPage {
 
     #if !os(tvOS)
         static var sidebarDefaultPages: [NavigationPage] {
-            [.advancedRouting, .logs, .tools, .settings]
+            [.cleanChannel, .advancedRouting, .logs, .tools, .settings]
         }
     #endif
 
     static var tabPages: [NavigationPage] {
-        [.dashboard, .advancedRouting, .logs, .tools, .settings]
+        [.dashboard, .cleanChannel, .advancedRouting, .logs, .tools, .settings]
     }
 
     var label: some View {
@@ -73,6 +76,8 @@ public extension NavigationPage {
             return String(localized: "Tools")
         case .settings:
             return String(localized: "Settings")
+        case .cleanChannel:
+            return String(localized: "纯净通道")
         case .advancedRouting:
             return String(localized: "高级路由")
         }
@@ -94,6 +99,8 @@ public extension NavigationPage {
             return "terminal.fill"
         case .settings:
             return "gear.circle.fill"
+        case .cleanChannel:
+            return "lock.shield.fill"
         case .advancedRouting:
             return "signpost.right.fill"
         }
@@ -117,6 +124,8 @@ public extension NavigationPage {
                 ToolsView()
             case .settings:
                 SettingView()
+            case .cleanChannel:
+                CleanChannelView()
             case .advancedRouting:
                 AdvancedRouteView()
             }

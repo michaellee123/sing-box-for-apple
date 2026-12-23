@@ -75,6 +75,17 @@ public struct ProfileCard: View {
                         }
                     }
             }
+            .navigationDestination(isPresented: $viewModel.showNodeUnlockCheck) {
+                if let profile = selectedProfile {
+                    NodeUnlockCheckView(profileID: profile.id, profileName: profile.name)
+                        .environmentObject(environments)
+                        .toolbar {
+                            ToolbarItemGroup(placement: .topBarLeading) {
+                                BackButton()
+                            }
+                        }
+                }
+            }
             .sheet(isPresented: $viewModel.showQRCode) {
                 if let profile = selectedProfile, let remoteURL = profile.remoteURL {
                     QRCodeSheet(profileName: profile.name, remoteURL: remoteURL)
@@ -106,6 +117,19 @@ public struct ProfileCard: View {
             }
             .sheet(item: $viewModel.profileToEdit) { profile in
                 editProfileSheet(for: profile)
+            }
+            .sheet(isPresented: $viewModel.showNodeUnlockCheck, onDismiss: {
+                environments.profileUpdate.send()
+            }) {
+                if let profile = selectedProfile {
+                    NavigationSheet(title: "Gemini & Antigravity 节点检测", showsCloseButton: true) {
+                        NodeUnlockCheckView(profileID: profile.id, profileName: profile.name)
+                            .environmentObject(environments)
+                    }
+                    #if os(macOS)
+                    .frame(minWidth: 640, minHeight: 500)
+                    #endif
+                }
             }
             #if os(iOS)
             .sheet(isPresented: $viewModel.showQRCode) {
@@ -181,6 +205,24 @@ public struct ProfileCard: View {
                         profileInfo(for: profile)
                         actionButtonsRow(for: profile)
                         ProfileSmartGroupSection(profileID: profile.id, profileName: profile.name)
+                        Divider()
+                        Button {
+                            viewModel.showNodeUnlockCheck = true
+                        } label: {
+                            HStack(spacing: 8) {
+                                Label("一键检测 Gemini & Antigravity", systemImage: "sparkles")
+                                    .font(.subheadline.weight(.medium))
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        #if !os(tvOS)
+                        .buttonStyle(.plain)
+                        #endif
+                        .help("检测当前订阅中哪些节点支持 Gemini 和 Antigravity")
                     }
                 }
             }
@@ -482,6 +524,7 @@ extension ProfileCard {
     class ViewModel: ObservableObject {
         @Published var showNewProfile = false
         @Published var showProfilePicker = false
+        @Published var showNodeUnlockCheck = false
         @Published var showQRCode = false
         @Published var showQRSShare = false
         @Published var qrsShareData: Data?

@@ -140,6 +140,9 @@ release_macos_dmg_intel: build_macos_dmg_intel notarize_macos_dmg_intel
 release_macos_dmg_universal: build_macos_dmg_universal notarize_macos_dmg_universal
 release_macos_dmg: release_macos_dmg_apple release_macos_dmg_intel release_macos_dmg_universal
 
+publish_github_release:
+	bash scripts/release_macos.sh
+
 # PKG commands
 build_macos_pkg_apple: archive_macos_standalone_apple export_macos_standalone_apple
 	rm -f build/SFM-Apple.pkg

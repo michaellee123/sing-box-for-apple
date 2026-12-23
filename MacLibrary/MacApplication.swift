@@ -97,7 +97,7 @@ public struct MacApplication: Scene {
                     }
                 }
         })
-        .windowResizability(.contentSize)
+        .windowResizability(.contentMinSize)
         .commands {
             if applicationState.showMenuBarExtra {
                 CommandGroup(replacing: .appTermination) {

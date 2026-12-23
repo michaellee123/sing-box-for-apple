@@ -65,12 +65,13 @@ public final class EditProfileContentViewModel: BaseViewModel {
         }
         do {
             let formatted: String? = try await BlockingIO.run {
+                let candidate = ProfileConfigPatcher.migrateLegacyConfig(content)
                 var error: NSError?
-                let result = LibboxFormatConfig(content, &error)
+                let result = LibboxFormatConfig(candidate, &error)
                 if let error {
                     throw error
                 }
-                return result?.value
+                return result?.value ?? candidate
             }
             if let formatted, formatted != content {
                 profileContent = formatted

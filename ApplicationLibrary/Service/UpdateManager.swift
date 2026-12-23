@@ -42,7 +42,12 @@
 
             let track = await currentTrack()
             guard track.allows(info),
-                  shouldKeepCachedUpdate(info.versionName, track: track, currentVersion: Bundle.main.version)
+                  shouldKeepCachedUpdate(
+                      info,
+                      track: track,
+                      currentVersion: Bundle.main.version,
+                      currentBuild: Int(Bundle.main.versionNumber)
+                  )
             else {
                 await setUpdateInfo(nil)
                 return false
@@ -69,7 +74,7 @@
 
         public func showUpdateSheet() async {
             guard let updateInfo else { return }
-            await SharedPreferences.lastShownUpdateVersion.set(updateInfo.versionName)
+            await SharedPreferences.lastShownUpdateVersion.set(updateInfo.uniqueVersionIdentifier)
             isUpdateSheetPresented = true
         }
 
@@ -143,14 +148,25 @@
 
         private func shouldAutomaticallyPresent(_ updateInfo: UpdateInfo) async -> Bool {
             let lastShownVersion = await SharedPreferences.lastShownUpdateVersion.get()
-            return lastShownVersion != updateInfo.versionName
+            return lastShownVersion != updateInfo.uniqueVersionIdentifier
         }
 
-        private func shouldKeepCachedUpdate(_ version: String, track: UpdateTrack, currentVersion: String) -> Bool {
-            guard Self.isValidSemver(version) else {
+        private func shouldKeepCachedUpdate(
+            _ info: UpdateInfo,
+            track: UpdateTrack,
+            currentVersion: String,
+            currentBuild: Int?
+        ) -> Bool {
+            let semver = info.normalizedSemver
+            guard Self.isValidSemver(semver) else {
                 return false
             }
-            if LibboxCompareSemver(version, currentVersion) {
+            if GitHubUpdateChecker.isCandidateBetter(
+                semver: semver,
+                build: info.buildNumber,
+                thanSemver: currentVersion,
+                otherBuild: currentBuild
+            ) {
                 return true
             }
             return track == .stable && Self.isValidPrereleaseSemver(currentVersion)

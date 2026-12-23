@@ -8,13 +8,15 @@ public extension Profile {
             return
         }
         let url = remoteURL
-        let remoteContent = try await HTTPClient.getStringAsync(url)
-        try await BlockingIO.run {
+        let rawRemoteContent = try await HTTPClient.getStringAsync(url)
+        let remoteContent = try await BlockingIO.run {
+            let migrated = ProfileConfigPatcher.migrateLegacyConfig(rawRemoteContent)
             var error: NSError?
-            LibboxCheckConfig(remoteContent, &error)
+            LibboxCheckConfig(migrated, &error)
             if let error {
                 throw error
             }
+            return migrated
         }
         await MainActor.run {
             lastUpdated = Date()

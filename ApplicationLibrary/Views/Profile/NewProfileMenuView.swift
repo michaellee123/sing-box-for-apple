@@ -308,8 +308,9 @@ public struct NewProfileMenuView: View {
                         Task {
                             do {
                                 try await BlockingIO.run {
+                                    let migrated = ProfileConfigPatcher.migrateLegacyConfig(content.config)
                                     var error: NSError?
-                                    LibboxCheckConfig(content.config, &error)
+                                    LibboxCheckConfig(migrated, &error)
                                     if let error {
                                         throw error
                                     }

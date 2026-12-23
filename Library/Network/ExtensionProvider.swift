@@ -20,6 +20,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     public struct OverridePreferences {
         public var includeAllNetworks: Bool = false
         public var systemProxyEnabled: Bool = true
+        public var disableIPv6: Bool = false
         public var excludeDefaultRoute: Bool = false
         public var autoRouteUseSubRangesByDefault: Bool = false
         public var excludeAPNsRoute: Bool = false
@@ -36,6 +37,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         overridePreferences = OverridePreferences(
             includeAllNetworks: FixedPacketTunnelSettings.includeAllNetworks,
             systemProxyEnabled: (options["systemProxyEnabled"] as? NSNumber)?.boolValue ?? true,
+            disableIPv6: (options["disableIPv6"] as? NSNumber)?.boolValue ?? false,
             excludeDefaultRoute: (options["excludeDefaultRoute"] as? NSNumber)?.boolValue ?? false,
             autoRouteUseSubRangesByDefault: (options["autoRouteUseSubRangesByDefault"] as? NSNumber)?.boolValue ?? false,
             excludeAPNsRoute: (options["excludeAPNsRoute"] as? NSNumber)?.boolValue ?? false
@@ -62,6 +64,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         if let overridePreferences {
             metadata["profileOverride"] = [
                 "systemProxyEnabled": overridePreferences.systemProxyEnabled,
+                "disableIPv6": overridePreferences.disableIPv6,
                 "excludeDefaultRoute": overridePreferences.excludeDefaultRoute,
                 "autoRouteUseSubRangesByDefault": overridePreferences.autoRouteUseSubRangesByDefault,
                 "excludeAPNsRoute": overridePreferences.excludeAPNsRoute,
@@ -271,9 +274,14 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             throw ExtensionStartupError("(packet-tunnel) error: missing configContent in tunnel options")
         }
 
+        let effectiveConfig = ProfileConfigPatcher.applyDisableIPv6(
+            configContent,
+            enabled: overridePreferences?.disableIPv6 ?? false
+        )
+
         let options = LibboxOverrideOptions()
         do {
-            try commandServer!.startOrReloadService(configContent, options: options)
+            try commandServer!.startOrReloadService(effectiveConfig, options: options)
         } catch {
             throw ExtensionStartupError("(packet-tunnel) error: start service: \(error.localizedDescription)")
         }

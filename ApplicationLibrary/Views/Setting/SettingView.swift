@@ -161,6 +161,9 @@ public struct SettingView: View {
         }
     #endif
 
+    @EnvironmentObject private var environments: ExtensionEnvironments
+    @State private var disableIPv6 = false
+
     #if os(iOS)
         @State private var showRemoteControl = false
     #endif
@@ -186,6 +189,20 @@ public struct SettingView: View {
                         Label("Jailbreak", systemImage: "lock.shield.fill")
                     }
                 #endif
+            }
+
+            FormToggle(
+                "强制禁用 IPv6",
+                "开启后，不论订阅或配置文件如何改变，都会优先移除 TUN 的 IPv6 地址与路由、将 DNS 解析固定为仅 IPv4，并拦截 IPv6 流量。",
+                $disableIPv6,
+                header: "网络覆盖"
+            ) { newValue in
+                let previous = await SharedPreferences.disableIPv6.get()
+                guard previous != newValue else { return }
+                await SharedPreferences.disableIPv6.set(newValue)
+                if let profile = environments.extensionProfile, profile.status.isConnected {
+                    environments.pendingReconnect = true
+                }
             }
             #if !os(tvOS)
                 Section("About") {
@@ -219,6 +236,11 @@ public struct SettingView: View {
                 }
             #endif
         }
+        .onAppear {
+            Task {
+                disableIPv6 = await SharedPreferences.disableIPv6.get()
+            }
+        }
         .helpToolbarButton(Self.helpTopics)
         #if os(macOS)
         .formNavigationDestination(for: SettingsPage.self) { page in
@@ -233,6 +255,7 @@ public struct SettingView: View {
         HelpTopic("Packet Tunnel", "隧道扩展的运行参数。改动后需要重新连接才会生效。"),
         HelpTopic("On Demand Rules", "按条件自动连接或断开隧道。"),
         HelpTopic("Profile Override", "在配置之上做本地覆盖修改，不用改订阅原文。"),
+        HelpTopic("强制禁用 IPv6", "优先级高于一切配置文件内容和订阅更新。开启后重连隧道生效。"),
         HelpTopic("Remote Control", "配对其它设备，远程查看和控制它们的隧道。"),
         HelpTopic("About", "文档、源码和评分入口。"),
     ]

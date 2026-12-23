@@ -252,10 +252,12 @@ public class ExtensionProfile: ObservableObject {
         let configContent = try await profile.readAsync()
         let smartPolicy = await SmartGroupStore.policy(for: profile.mustID)
         let advancedPolicy = await AdvancedRouteStore.current()
+        let cleanChannelPolicy = await CleanChannelStore.current()
         let patchedConfig = ProfileConfigPatcher.apply(
             config: configContent,
             policy: smartPolicy.hasRoutingEffect ? smartPolicy : nil,
-            advanced: advancedPolicy
+            advanced: advancedPolicy,
+            cleanChannel: cleanChannelPolicy
         )
         #if !os(tvOS)
             let normalizedConfig = ProfileConfigPatcher.rebindOccupiedListeners(
@@ -271,7 +273,9 @@ public class ExtensionProfile: ObservableObject {
             normalizedConfig,
             preferred: await SharedPreferences.clashMode.get()
         )
-        options["configContent"] = NSString(string: startedConfig)
+        let disableIPv6 = await SharedPreferences.disableIPv6.get()
+        let finalConfig = ProfileConfigPatcher.applyDisableIPv6(startedConfig, enabled: disableIPv6)
+        options["configContent"] = NSString(string: finalConfig)
 
         #if os(macOS)
             options["oomKillerEnabled"] = await NSNumber(value: SharedPreferences.oomKillerEnabled.get())
@@ -280,6 +284,7 @@ public class ExtensionProfile: ObservableObject {
         #endif
         options["powerReportEnabled"] = await NSNumber(value: SharedPreferences.powerReportEnabled.get())
         options["systemProxyEnabled"] = await NSNumber(value: SharedPreferences.systemProxyEnabled.get())
+        options["disableIPv6"] = NSNumber(value: disableIPv6)
         options["excludeDefaultRoute"] = await NSNumber(value: SharedPreferences.excludeDefaultRoute.get())
         options["autoRouteUseSubRangesByDefault"] = await NSNumber(value: SharedPreferences.autoRouteUseSubRangesByDefault.get())
         options["excludeAPNsRoute"] = await NSNumber(value: SharedPreferences.excludeAPNsRoute.get())

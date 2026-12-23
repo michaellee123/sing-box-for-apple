@@ -19,6 +19,7 @@ public struct SmartGroupManageView: View {
     @State private var editor: SmartGroupDraft?
     @State private var trafficEditor: TrafficDraft?
     @State private var showLiveGroups = false
+    @State private var showNodeUnlockCheck = false
     @State private var nodeQuery = ""
     @State private var expandedGroups: Set<String> = []
     @State private var pendingDelete: SmartGroup?
@@ -134,6 +135,17 @@ public struct SmartGroupManageView: View {
             }
         }
         #endif
+        .sheet(isPresented: $showNodeUnlockCheck, onDismiss: {
+            Task { await reload() }
+        }) {
+            NavigationSheet(title: "Gemini & Antigravity 节点检测", showsCloseButton: true) {
+                NodeUnlockCheckView(profileID: profileID, profileName: profileName)
+                    .environmentObject(environments)
+            }
+            #if os(macOS)
+            .frame(minWidth: 640, minHeight: 500)
+            #endif
+        }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -296,6 +308,17 @@ public struct SmartGroupManageView: View {
                     }
                     .disabled(isTesting || runtimeGroups.isEmpty || !environments.commandClient.isConnected)
                     .help("刷新全部节点的延迟")
+                    Button {
+                        showNodeUnlockCheck = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sparkles")
+                            Text("AI 检测")
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .disabled(nodes.isEmpty)
+                    .help("一键检测哪些节点可用 Gemini 和 Antigravity")
                 }
                 ForEach(Array(visibleNodes.enumerated()), id: \.offset) { _, node in
                     HStack {

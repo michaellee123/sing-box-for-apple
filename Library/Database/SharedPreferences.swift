@@ -101,6 +101,7 @@ public enum SharedPreferences {
 
     // Profile Override
 
+    public static let disableIPv6 = Preference<Bool>("disable_ipv6", defaultValue: false)
     public static let excludeDefaultRoute = Preference<Bool>("exclude_default_route", defaultValue: false)
     public static let autoRouteUseSubRangesByDefault = Preference<Bool>("auto_route_use_sub_ranges_by_default", defaultValue: false)
     public static let excludeAPNsRoute = Preference<Bool>("exclude_apple_push_notification_services", defaultValue: false)
@@ -179,5 +180,6 @@ public enum SharedPreferences {
 
     public static let advancedRoutePolicy = Preference<AdvancedRoutePolicy>("advanced_route_policy", defaultValue: .empty)
     public static let smartGroupPolicies = Preference<[ProfileSmartPolicy]>("smart_group_policies", defaultValue: [])
+    public static let cleanChannelPolicyJSON = Preference<String>("clean_channel_policy_json", defaultValue: "")
     public static let dashboardCardOrder = Preference<[String]>("dashboard_card_order", defaultValue: [])
 }
